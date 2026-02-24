@@ -30,7 +30,6 @@ function getTimeRemaining(endtime) {
 
 function initializeClock(id, endtime) {
   var clock = document.getElementById(id);
-
   if (!clock) {
     console.error("Element with id '" + id + "' not found");
     return;
@@ -45,21 +44,42 @@ function initializeClock(id, endtime) {
   var minutesText = clock.querySelector(".minutes-text");
   var secondsText = clock.querySelector(".seconds-text");
 
+  var t0 = getTimeRemaining(endtime);
+  if (t0.total <= 0) {
+    var countdownEl = document.getElementById("countdown");
+    if (countdownEl) countdownEl.className = "hidden";
+    var copyBtn = document.getElementById("copyText");
+    if (copyBtn) copyBtn.className = "hidden";
+
+    let countdownTitle = document.getElementsByClassName("countdown-title");
+    for (var i = 0; i < countdownTitle.length; i++) {
+      countdownTitle.item(i).className = "countdown-title h1-hidden";
+    }
+
+    let deadlineTitle = document.getElementsByClassName("deadline-message");
+    for (var i = 0; i < deadlineTitle.length; i++) {
+      deadlineTitle.item(i).className = "deadline-message h1-visible";
+    }
+    return;
+  }
+
   function updateClock() {
     var t = getTimeRemaining(endtime);
 
     if (t.total <= 0) {
-      document.getElementById("countdown").className = "hidden";
-      document.getElementById("copyText").className = "hidden";
+      var countdownEl = document.getElementById("countdown");
+      if (countdownEl) countdownEl.className = "hidden";
+      var copyBtn = document.getElementById("copyText");
+      if (copyBtn) copyBtn.className = "hidden";
 
       let countdownTitle = document.getElementsByClassName("countdown-title");
       for (var i = 0; i < countdownTitle.length; i++) {
-        countdownTitle.item(i).className += " h1-hidden";
+        countdownTitle.item(i).className = "countdown-title h1-hidden";
       }
 
       let deadlineTitle = document.getElementsByClassName("deadline-message");
       for (var i = 0; i < deadlineTitle.length; i++) {
-        deadlineTitle.item(i).className += " h1-visible";
+        deadlineTitle.item(i).className = "deadline-message h1-visible";
       }
 
       clearInterval(timeinterval);
