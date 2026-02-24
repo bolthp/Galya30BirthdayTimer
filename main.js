@@ -107,7 +107,7 @@ function initializeClock(id, endtime) {
   var timeinterval = setInterval(updateClock, 1000);
 }
 
-var deadline = "February 25 2021 00:00:00 GMT+0600";
+var deadline = new Date(Date.UTC(2026, 1, 25, 0, 0, 0) - (6 * 60 * 60 * 1000));
 
 document.addEventListener('DOMContentLoaded', function() {
   initializeClock("countdown", deadline);
