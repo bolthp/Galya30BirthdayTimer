@@ -36,7 +36,7 @@ function initializeClock(id, endtime) {
       for (var i = 0; i < countdownTitle.length; i++) {
         countdownTitle.item(i).className += " h1-hidden";
       }
-      
+
       let deadlineTitle = document.getElementsByClassName("deadline-message");
       for (var i = 0; i < deadlineTitle.length; i++) {
         deadlineTitle.item(i).className += " h1-visible";
@@ -46,7 +46,7 @@ function initializeClock(id, endtime) {
       return true;
     }
 
-    function declOfNum(n, text_forms) {  
+    function declOfNum(n, text_forms) {
        n = Math.abs(n) % 100; var n1 = n % 10;
        if (n > 10 && n < 20) { return text_forms[2]; }
        if (n1 > 1 && n1 < 5) { return text_forms[1]; }
@@ -75,6 +75,6 @@ function initializeClock(id, endtime) {
 
 }
 
-var deadline = "February 25 2021 00:00:00 GMT+0600"; //for Ukraine
-//var deadline = new Date(Date.parse(new Date()) + 5 * 1000); // for endless timer
+// var deadline = "February 25 2021 00:00:00 GMT+0600"; //for Ukraine
+var deadline = new Date(Date.parse(new Date()) + 5 * 1000); // for endless timer
 initializeClock("countdown", deadline);
