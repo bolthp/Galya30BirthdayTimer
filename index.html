@@ -1,56 +1,36 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>⏳ Гале скоро 35</title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>⏳ Гале скоро…</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="main.js" defer></script>
 </head>
 <body>
-    <h1 class="countdown-title">Гале ёбнет 36 через:</h1>
+  <h1 id="countdownTitle" class="countdown-title">Гале скоро…</h1>
 
-    <div id="countdown" class="countdown">
-      <div class="countdown-number">
-        <span class="days countdown-time"></span>
-        <span class="days-text countdown-text"></span>
-      </div>
-      <div class="countdown-number">
-        <span class="hours countdown-time"></span>
-        <span class="hours-text countdown-text"></span>
-      </div>
-      <div class="countdown-number">
-        <span class="minutes countdown-time"></span>
-        <span class="minutes-text countdown-text"></span>
-      </div>
-      <div class="countdown-number">
-        <span class="seconds countdown-time"></span>
-        <span class="seconds-text countdown-text"></span>
-      </div>
+  <div id="countdown" class="countdown">
+    <div class="countdown-number" data-unit="days">
+      <span class="countdown-time"></span>
+      <span class="countdown-text"></span>
     </div>
-
-    <h1 class="deadline-message hidden">Ну всё, пиздец!</h1>
-    <button id="copyText">Скопировать время</button>
-
-    <div style="margin-top: 20px; font-size: 14px; color: #666;">
-        <p>Локальное время: <span id="localTime"></span></p>
-        <p>Часовой пояс: <span id="timezone"></span></p>
+    <div class="countdown-number" data-unit="hours">
+      <span class="countdown-time"></span>
+      <span class="countdown-text"></span>
     </div>
+    <div class="countdown-number" data-unit="minutes">
+      <span class="countdown-time"></span>
+      <span class="countdown-text"></span>
+    </div>
+    <div class="countdown-number" data-unit="seconds">
+      <span class="countdown-time"></span>
+      <span class="countdown-text"></span>
+    </div>
+  </div>
 
-    <script src="main.js"></script>
+  <p id="partyMessage" class="deadline-message" hidden>Ну всё, пиздец!</p>
 
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const localTimeEl = document.getElementById('localTime');
-            const timezoneEl = document.getElementById('timezone');
-
-            if (localTimeEl) {
-                localTimeEl.textContent = new Date().toString();
-            }
-
-            if (timezoneEl) {
-                timezoneEl.textContent = Intl.DateTimeFormat().resolvedOptions().timeZone;
-            }
-        });
-    </script>
+  <button id="copyText" type="button">Скопировать время</button>
 </body>
 </html>

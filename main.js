@@ -1,139 +1,133 @@
-function getTimeRemaining(endtime) {
-  var endDate = new Date(endtime);
-  var now = new Date();
+'use strict';
 
-  var t = endDate.getTime() - now.getTime();
+// Единственное место с настройками. Каждый год ничего менять не нужно:
+// следующий день рождения и возраст считаются автоматически.
+const BIRTHDAY = {
+  year: 1991,
+  month: 2, // февраль (1–12)
+  day: 25,
+  utcOffsetHours: 2, // полночь по Калининграду (UTC+2, без перехода на летнее время)
+};
 
-  if (t <= 0) {
-    return {
-      total: 0,
-      days: 0,
-      hours: 0,
-      minutes: 0,
-      seconds: 0
-    };
+const SECOND = 1000;
+const MINUTE = 60 * SECOND;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+
+const UNITS = [
+  { key: 'days', ms: DAY, forms: { one: 'День', few: 'Дня', many: 'Дней' } },
+  { key: 'hours', ms: HOUR, forms: { one: 'Час', few: 'Часа', many: 'Часов' } },
+  { key: 'minutes', ms: MINUTE, forms: { one: 'Минуту', few: 'Минуты', many: 'Минут' } },
+  { key: 'seconds', ms: SECOND, forms: { one: 'Секунду', few: 'Секунды', many: 'Секунд' } },
+];
+
+const pluralRules = new Intl.PluralRules('ru');
+
+function plural(n, forms) {
+  return forms[pluralRules.select(n)] || forms.many;
+}
+
+/** Момент начала дня рождения в указанном году (timestamp, мс). */
+function birthdayStart(year) {
+  const { month, day, utcOffsetHours } = BIRTHDAY;
+  return Date.UTC(year, month - 1, day) - utcOffsetHours * HOUR;
+}
+
+/**
+ * Что показывать сейчас: отсчёт до ближайшего дня рождения
+ * или поздравление, если день рождения идёт прямо сейчас (сутки по калининградскому времени).
+ */
+function getState(now) {
+  // Год по часовому поясу именинницы
+  const year = new Date(now + BIRTHDAY.utcOffsetHours * HOUR).getUTCFullYear();
+  const start = birthdayStart(year);
+
+  if (now < start) {
+    return { party: false, age: year - BIRTHDAY.year, target: start };
   }
+  if (now < start + DAY) {
+    return { party: true, age: year - BIRTHDAY.year };
+  }
+  return { party: false, age: year + 1 - BIRTHDAY.year, target: birthdayStart(year + 1) };
+}
 
-  var seconds = Math.floor((t / 1000) % 60);
-  var minutes = Math.floor((t / 1000 / 60) % 60);
-  var hours = Math.floor((t / (1000 * 60 * 60)) % 24);
-  var days = Math.floor(t / (1000 * 60 * 60 * 24));
+function splitDuration(ms) {
+  const parts = {};
+  for (const unit of UNITS) {
+    parts[unit.key] = Math.floor(ms / unit.ms);
+    ms %= unit.ms;
+  }
+  return parts;
+}
 
-  return {
-    total: t,
-    days: days,
-    hours: hours,
-    minutes: minutes,
-    seconds: seconds
+const pad2 = (n) => String(n).padStart(2, '0');
+
+function formatForCopy(parts) {
+  const chunks = UNITS.map(({ key, forms }) => {
+    const value = key === 'days' ? parts[key] : pad2(parts[key]);
+    return `${value} ${plural(parts[key], forms)}`;
+  });
+  const last = chunks.pop();
+  return `${chunks.join(' ')} и ${last}`;
+}
+
+function init() {
+  const els = {
+    title: document.getElementById('countdownTitle'),
+    countdown: document.getElementById('countdown'),
+    party: document.getElementById('partyMessage'),
+    copyBtn: document.getElementById('copyText'),
   };
+  const cells = UNITS.map((unit) => ({
+    ...unit,
+    value: els.countdown.querySelector(`[data-unit="${unit.key}"] .countdown-time`),
+    label: els.countdown.querySelector(`[data-unit="${unit.key}"] .countdown-text`),
+  }));
+
+  let parts = null;
+
+  function render() {
+    const now = Date.now();
+    const state = getState(now);
+
+    document.title = state.party ? `🎉 Гале ${state.age}!` : `⏳ Гале скоро ${state.age}`;
+    els.title.textContent = state.party ? `Гале ёбнуло ${state.age}` : `Гале ёбнет ${state.age} через:`;
+    els.countdown.hidden = state.party;
+    els.copyBtn.hidden = state.party;
+    els.party.hidden = !state.party;
+
+    if (state.party) {
+      parts = null;
+      return;
+    }
+
+    parts = splitDuration(state.target - now);
+    for (const cell of cells) {
+      const n = parts[cell.key];
+      cell.value.textContent = cell.key === 'days' ? n : pad2(n);
+      cell.label.textContent = plural(n, cell.forms);
+    }
+  }
+
+  els.copyBtn.addEventListener('click', async () => {
+    if (!parts) return;
+    const original = els.copyBtn.textContent;
+    try {
+      await navigator.clipboard.writeText(formatForCopy(parts));
+      els.copyBtn.textContent = 'Скопировано!';
+    } catch (err) {
+      console.error('Не удалось скопировать:', err);
+      els.copyBtn.textContent = 'Не получилось 😢';
+    }
+    setTimeout(() => { els.copyBtn.textContent = original; }, 1500);
+  });
+
+  render();
+  // Синхронизируемся с началом секунды, чтобы цифры менялись ровно
+  setTimeout(() => {
+    render();
+    setInterval(render, SECOND);
+  }, SECOND - (Date.now() % SECOND));
 }
 
-function initializeClock(id, endtime) {
-  var clock = document.getElementById(id);
-  if (!clock) {
-    console.error("Element with id '" + id + "' not found");
-    return;
-  }
-
-  var daysSpan = clock.querySelector(".days");
-  var hoursSpan = clock.querySelector(".hours");
-  var minutesSpan = clock.querySelector(".minutes");
-  var secondsSpan = clock.querySelector(".seconds");
-  var daysText = clock.querySelector(".days-text");
-  var hoursText = clock.querySelector(".hours-text");
-  var minutesText = clock.querySelector(".minutes-text");
-  var secondsText = clock.querySelector(".seconds-text");
-
-  var t0 = getTimeRemaining(endtime);
-  if (t0.total <= 0) {
-    var countdownEl = document.getElementById("countdown");
-    if (countdownEl) countdownEl.className = "hidden";
-    var copyBtn = document.getElementById("copyText");
-    if (copyBtn) copyBtn.className = "hidden";
-
-    let countdownTitle = document.getElementsByClassName("countdown-title");
-    for (var i = 0; i < countdownTitle.length; i++) {
-      countdownTitle.item(i).className = "countdown-title h1-hidden";
-    }
-
-    let deadlineTitle = document.getElementsByClassName("deadline-message");
-    for (var i = 0; i < deadlineTitle.length; i++) {
-      deadlineTitle.item(i).className = "deadline-message h1-visible";
-    }
-    return;
-  }
-
-  function updateClock() {
-    var t = getTimeRemaining(endtime);
-
-    if (t.total <= 0) {
-      var countdownEl = document.getElementById("countdown");
-      if (countdownEl) countdownEl.className = "hidden";
-      var copyBtn = document.getElementById("copyText");
-      if (copyBtn) copyBtn.className = "hidden";
-
-      let countdownTitle = document.getElementsByClassName("countdown-title");
-      for (var i = 0; i < countdownTitle.length; i++) {
-        countdownTitle.item(i).className = "countdown-title h1-hidden";
-      }
-
-      let deadlineTitle = document.getElementsByClassName("deadline-message");
-      for (var i = 0; i < deadlineTitle.length; i++) {
-        deadlineTitle.item(i).className = "deadline-message h1-visible";
-      }
-
-      clearInterval(timeinterval);
-      return true;
-    }
-
-    function declOfNum(n, text_forms) {
-       n = Math.abs(n) % 100;
-       var n1 = n % 10;
-       if (n > 10 && n < 20) { return text_forms[2]; }
-       if (n1 > 1 && n1 < 5) { return text_forms[1]; }
-       if (n1 == 1) { return text_forms[0]; }
-       return text_forms[2];
-    }
-
-    if (daysText) daysText.innerHTML = declOfNum(t.days, ["День", "Дня", "Дней"]);
-    if (hoursText) hoursText.innerHTML = declOfNum(t.hours, ["Час", "Часа", "Часов"]);
-    if (minutesText) minutesText.innerHTML = declOfNum(t.minutes, ["Минуту", "Минуты", "Минут"]);
-    if (secondsText) secondsText.innerHTML = declOfNum(t.seconds, ["Секунду", "Секунды", "Секунд"]);
-
-    if (daysSpan) daysSpan.innerHTML = t.days;
-    if (hoursSpan) hoursSpan.innerHTML = ("0" + t.hours).slice(-2);
-    if (minutesSpan) minutesSpan.innerHTML = ("0" + t.minutes).slice(-2);
-    if (secondsSpan) secondsSpan.innerHTML = ("0" + t.seconds).slice(-2);
-
-    var btn = document.getElementById("copyText");
-    if (btn) {
-      btn.onclick = function () {
-        let text = t.days + " " + declOfNum(t.days, ["День", "Дня", "Дней"]) + " " +
-                   ("0" + t.hours).slice(-2) + " " + declOfNum(t.hours, ["Час", "Часа", "Часов"]) + " " +
-                   ("0" + t.minutes).slice(-2) + " " + declOfNum(t.minutes, ["Минуту", "Минуты", "Минут"]) +
-                   " и " + ("0" + t.seconds).slice(-2) + " " + declOfNum(t.seconds, ["Секунду", "Секунды", "Секунд"]);
-        navigator.clipboard.writeText(text)
-          .then(() => {
-            console.log('Text copied to clipboard');
-          })
-          .catch(err => {
-            console.error('Could not copy text: ', err);
-          });
-      };
-    }
-  }
-
-  updateClock();
-  var timeinterval = setInterval(updateClock, 1000);
-}
-
-var deadline = new Date(Date.UTC(2027, 1, 25, 0, 0, 0) - (6 * 60 * 60 * 1000));
-
-document.addEventListener('DOMContentLoaded', function() {
-  initializeClock("countdown", deadline);
-
-  console.log("Текущее локальное время:", new Date().toString());
-  console.log("Дедлайн (локальное время):", new Date(deadline).toString());
-  console.log("Дедлайн (UTC):", deadline.toUTCString());
-  console.log("Часовой пояс пользователя:", Intl.DateTimeFormat().resolvedOptions().timeZone);
-});
+document.addEventListener('DOMContentLoaded', init);

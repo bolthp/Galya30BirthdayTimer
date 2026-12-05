@@ -75,23 +75,20 @@ button:hover {
   box-shadow: 0 6px 8px rgba(0, 0, 0, 0.15);
 }
 
-.hidden {
+[hidden] {
   display: none !important;
 }
 
-.h1-hidden {
-  display: none;
-}
-
-.h1-visible {
-  display: block;
-  animation: fadeIn 1s ease-in;
+.countdown-time {
+  font-variant-numeric: tabular-nums;
 }
 
 .deadline-message {
   font-size: 3em;
+  font-weight: bold;
   margin: 40px 0;
   text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+  animation: fadeIn 1s ease-in;
 }
 
 @keyframes fadeIn {
