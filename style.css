@@ -96,7 +96,7 @@ button:hover {
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* Адаптивность */
+/* Responsive */
 @media (max-width: 768px) {
   h1 {
     font-size: 1.8em;

@@ -1,12 +1,12 @@
 'use strict';
 
-// Единственное место с настройками. Каждый год ничего менять не нужно:
-// следующий день рождения и возраст считаются автоматически.
+// The only configuration. Nothing needs to change from year to year:
+// the next birthday and the age are calculated automatically.
 const BIRTHDAY = {
   year: 1991,
-  month: 2, // февраль (1–12)
+  month: 2, // February (1–12)
   day: 25,
-  utcOffsetHours: 2, // полночь по Калининграду (UTC+2, без перехода на летнее время)
+  utcOffsetHours: 2, // midnight in Kaliningrad (UTC+2, no daylight saving time)
 };
 
 const SECOND = 1000;
@@ -27,18 +27,18 @@ function plural(n, forms) {
   return forms[pluralRules.select(n)] || forms.many;
 }
 
-/** Момент начала дня рождения в указанном году (timestamp, мс). */
+/** Start of the birthday in the given year (timestamp, ms). */
 function birthdayStart(year) {
   const { month, day, utcOffsetHours } = BIRTHDAY;
   return Date.UTC(year, month - 1, day) - utcOffsetHours * HOUR;
 }
 
 /**
- * Что показывать сейчас: отсчёт до ближайшего дня рождения
- * или поздравление, если день рождения идёт прямо сейчас (сутки по калининградскому времени).
+ * What to show now: a countdown to the next birthday,
+ * or the party message while the birthday is in progress (one day, Kaliningrad time).
  */
 function getState(now) {
-  // Год по часовому поясу именинницы
+  // Current year in the birthday time zone
   const year = new Date(now + BIRTHDAY.utcOffsetHours * HOUR).getUTCFullYear();
   const start = birthdayStart(year);
 
@@ -116,14 +116,14 @@ function init() {
       await navigator.clipboard.writeText(formatForCopy(parts));
       els.copyBtn.textContent = 'Скопировано!';
     } catch (err) {
-      console.error('Не удалось скопировать:', err);
+      console.error('Failed to copy:', err);
       els.copyBtn.textContent = 'Не получилось 😢';
     }
     setTimeout(() => { els.copyBtn.textContent = original; }, 1500);
   });
 
   render();
-  // Синхронизируемся с началом секунды, чтобы цифры менялись ровно
+  // Align ticks with the start of each second so the digits change evenly
   setTimeout(() => {
     render();
     setInterval(render, SECOND);
